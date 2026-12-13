@@ -9,7 +9,7 @@
 body{margin:0;background:radial-gradient(ellipse at top,#e9c28f,#eadcc1 60%);color:var(--ink);font:1rem/1.66 system-ui,sans-serif}
 main{width:min(950px,calc(100% - 26px));margin:clamp(14px,4vw,48px) auto}
 .panel{background:var(--paper);border:1px solid var(--line);border-radius:15px;overflow:hidden;box-shadow:5px 5px 0 var(--pine)}
-#intro{display:grid;grid-template-columns:1fr 1fr;align-items:center}#intro img{width:100%;aspect-ratio:3/4;display:block;object-fit:cover}
+#intro{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center}#intro img{display:block;width:100%;max-width:100%;height:auto;object-fit:contain}
 #intro .copy,#quiz,#result{padding:clamp(18px,5vw,43px)}h1,h2,h3,p{margin:0}h1{font-size:clamp(2.05rem,5vw,3.7rem);line-height:1.17}h2{line-height:1.32}h3{line-height:1.4}
 .kicker,strong{color:var(--orange);font-weight:780}.copy p{margin:0 0 .8rem}.copy h1{margin:0 0 .85rem}.note,footer{color:#655644;font-size:.88rem}.copy .note{margin-top:.75rem}
 button{min-height:46px;border:1px solid var(--pine);background:var(--pine);color:#fff8e9;padding:10px 17px;border-radius:8px;font:inherit;font-weight:700;cursor:pointer}button:focus-visible{outline:3px solid var(--orange);outline-offset:3px}button:disabled{opacity:.45;cursor:default}
@@ -20,7 +20,7 @@ progress{width:100%;accent-color:var(--orange);height:9px;margin:8px 0 19px}
 .person{display:flex;gap:14px;align-items:center;margin:0 0 12px}.avatar{width:clamp(81px,24vw,136px);aspect-ratio:1;object-fit:cover;border-radius:9px;border:2px solid var(--line)}.secondary .avatar{width:67px}
 .box,details{background:#fbebd2;border:1px solid var(--line);border-radius:9px;padding:13px 15px;margin-bottom:10px}.box p+p{margin-top:6px}.section{margin:22px 0 10px}
 #radar{width:min(100%,410px);display:block;margin:auto}.score-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:7px}.score{background:var(--soft);text-align:center;border-radius:6px;padding:8px 3px;font-size:.89rem}.score strong{display:block}.cards{display:grid;grid-template-columns:1fr 1fr;gap:9px}.cards .box{margin:0}summary{cursor:pointer;font-weight:bold}summary+p{margin-top:.5rem}footer{text-align:center;margin:19px}
-@media(max-width:620px){#intro,.cards{grid-template-columns:1fr}.copy button{width:100%}}
+@media(max-width:620px){#intro,.cards{grid-template-columns:minmax(0,1fr)}.copy button{width:100%}}
 </style>
 <main>
 <section class="panel" id="intro">
