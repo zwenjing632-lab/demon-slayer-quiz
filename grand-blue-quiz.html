@@ -152,7 +152,14 @@ async function saveResult(){
     write('第一匹配',335,199,28,'#e4bd78');write(roles[first].name,335,277,63);write('第二匹配 · '+roles[second].name,335,353,31);
     write(roles[first].tag,70,442,37,'#e4bd78');g.fillStyle='#fff0d5';g.fillRect(70,480,760,550);g.drawImage(el('radar'),92,480,716,546);
     scores.forEach((s,i)=>write(axes[i]+' '+s,76+(i%3)*267,1081+Math.floor(i/3)*50,27));
-    const a=node('a');a.href=c.toDataURL('image/png');a.download='碧蓝之海-'+roles[first].name+'.png';a.click();
+    const blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'));
+    if(!blob)throw new Error('图片编码失败');
+    const a=node('a');
+    a.href=URL.createObjectURL(blob);
+    a.download='碧蓝之海-'+roles[first].name+'.png';
+    document.body.append(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+    el('export-status').textContent='结果卡已生成，请查看浏览器下载。';
   }catch{el('export-status').textContent='结果卡生成失败，请重试。';}
 }
 el('start').onclick=el('restart').onclick=start;
