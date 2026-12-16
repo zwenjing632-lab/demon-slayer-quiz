@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#153640">
+<title>测测你是桃源暗鬼里的谁</title>
+<style>
+:root{--pine:#153640;--ink:#21363a;--paper:#fff8e9;--line:#a8b8ab;--orange:#9f4034;--soft:#e3ede3}*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:radial-gradient(ellipse at top,#b6c9da,#faeadd 60%);color:var(--ink);font:1rem/1.66 system-ui,sans-serif}
+main{width:min(950px,calc(100% - 26px));margin:clamp(14px,4vw,48px) auto}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:15px;overflow:hidden;box-shadow:5px 5px 0 var(--pine)}
+#intro{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center}#intro img{display:block;width:100%;max-width:100%;height:auto;object-fit:contain}
+#intro .copy,#quiz,#result{padding:clamp(18px,5vw,43px)}h1,h2,h3,p{margin:0}h1{font-size:clamp(2.05rem,5vw,3.7rem);line-height:1.17}h2{line-height:1.32}h3{line-height:1.4}
+.kicker,strong{color:var(--orange);font-weight:780}.copy p{margin:0 0 .8rem}.copy h1{margin:0 0 .85rem}.note,footer{color:#655644;font-size:.88rem}.copy .note{margin-top:.75rem}
+button{min-height:46px;border:1px solid var(--pine);background:var(--pine);color:#fff8e9;padding:10px 17px;border-radius:8px;font:inherit;font-weight:700;cursor:pointer}button:focus-visible{outline:3px solid var(--orange);outline-offset:3px}button:disabled{opacity:.45;cursor:default}
+.row,.actions{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap}.actions{margin-top:17px}
+progress{width:100%;accent-color:var(--orange);height:9px;margin:8px 0 19px}
+#choices{display:grid;gap:9px;margin-top:14px}
+.choice,.quiet{background:#f7eee5;color:var(--pine);border-color:var(--line)}.choice{text-align:left;display:flex;gap:10px;align-items:center}.choice[aria-pressed=true]{background:#e3ede3;border-color:var(--pine)}.letter{background:var(--pine);color:white;border-radius:5px;padding:2px 8px}
+.person{display:flex;gap:14px;align-items:center;margin:0 0 12px}.avatar{width:clamp(81px,24vw,136px);aspect-ratio:1;object-fit:cover;border-radius:9px;border:2px solid var(--line)}.secondary .avatar{width:67px}
+.box,details{background:#f9f3e9;border:1px solid var(--line);border-radius:9px;padding:13px 15px;margin-bottom:10px}.box p+p{margin-top:6px}.section{margin:22px 0 10px}
+#radar{width:min(100%,410px);display:block;margin:auto}.score-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:7px}.score{background:var(--soft);text-align:center;border-radius:6px;padding:8px 3px;font-size:.89rem}.score strong{display:block}.cards{display:grid;grid-template-columns:1fr 1fr;gap:9px}.cards .box{margin:0}summary{cursor:pointer;font-weight:bold}summary+p{margin-top:.5rem}footer{text-align:center;margin:19px}
+@media(max-width:620px){#intro .copy{grid-row:1}#intro,.cards{grid-template-columns:minmax(0,1fr)}.copy button{width:100%}}
+</style>
+<main>
+<section class="panel" id="intro">
+  <img src="./tougen-anki-cover.jpg" width="690" height="920" decoding="async" onerror="this.hidden=true;this.parentElement.style.gridTemplateColumns='1fr'" alt="十二位桃源暗鬼角色的花字封面">
+  <div class="copy"><p class="kicker">桃源暗鬼 · 角色测试</p><h1>测测你是桃源暗鬼里的谁</h1><p>入学集合、临时分队、计划突然作废。如果你也走进罗刹学园，会先做什么？答完 15 道题，看看你的做事节奏像谁。</p><button id="start">开始测试</button><p class="note">15 道四选一情境题 · 12 位角色 · 六维雷达图</p></div>
+</section>
+<section class="panel" id="quiz" hidden aria-labelledby="question">
+  <div class="row"><span id="steps"></span><span id="answered" aria-live="polite"></span></div>
+  <progress id="progress" value="1" max="15" aria-label="答题进度"></progress>
+  <h2 id="question" tabindex="-1"></h2><div id="choices"></div>
+  <div class="actions"><button id="back" class="quiet">上一题</button><button id="next">下一题</button></div>
+</section>
+<article class="panel" id="result" hidden aria-labelledby="best">
+  <header><div class="person" id="primary"></div><div class="person box secondary" id="secondary"></div><div class="box" id="reason"></div></header>
+  <section><h2 class="section">你的六维雷达图</h2><canvas id="radar" width="800" height="610" aria-hidden="true"></canvas><div class="score-grid" id="scores"></div><p class="note">按本次答案在题库各维度的可得分范围换算。</p></section>
+  <section><h2 class="section">你的性格倾向</h2><div class="cards" id="cards"></div></section>
+  <section><h2 class="section">逐项解读</h2><div id="details"></div></section>
+  <button id="save">保存我的结果卡</button><p id="export-status" role="status"></p>
+  <div class="actions"><button id="review" class="quiet">返回修改答案</button><button id="restart">再测一次</button></div>
+</article>
+</main>
+<footer>粉丝向趣味测试 · 匹配呈现本次作答的性格倾向</footer>
+<script>
+const data={"roles": [{"name": "一之濑四季", "work": "罗刹学园", "tag": "有了想守住的人就动起来", "shape": [42, 28, 34, 37, 42, 27], "style": "你遇到不平的事很难坐着等。有人被落下，你会先过去喊一声，再想办法把局面接回来。你表达态度快，也容易在别人犹豫时让小队知道，现在还有什么可以做。", "relation": "你常用行动让同伴感觉有人站在自己这边。碰上队友需要时间解释时，先让他把经过讲完再出手。你依然可以很快作决定，同时照顾到对方真正想要的帮助。", "practice": "下次进度突然乱掉，先问一句「谁现在最需要我搭把手？」然后选一件五分钟内能做的事。等现场稍微稳住，再回头确认所有人有没有理解同一个计划。", "quote": "先把人都叫回来。剩下的我们一起想。"}, {"name": "无陀野无人", "work": "罗刹学园", "tag": "把混乱拆成可以执行的步骤", "shape": [30, 50, 28, 22, 32, 48], "style": "你习惯先确定目标和验收标准，再找最省折返的做法。突发状况里，你的第一反应通常是删掉无关步骤。你对细节要求高，因为你会提前想清楚疏漏最终由谁承担。", "relation": "你常通过清晰的反馈照顾别人。批评来得太快时，队友可能只听见自己哪里做错了。先讲清任务重点，再把第一步安排到能完成的大小，他们会更愿意照着练。", "practice": "把一个正在推进的任务压成三步，给每步写一句完成标准。找人看一遍后问他最不明白哪一步。把那句说明改好，下次交接时你就有一个真正能复用的版本。", "quote": "先说目标。能省掉的步骤，就省下来。"}, {"name": "皇后崎迅", "work": "罗刹学园", "tag": "留足判断余地才交出信任", "shape": [27, 45, 44, 30, 22, 38], "style": "别人还在热闹讨论时，你可能已经在看线索哪里对不上。你喜欢能按自己的标准做判断，也习惯把真正的在意藏在后面。建立信任需要时间，熟了以后你会记得彼此答应过什么。", "relation": "你和同伴相处时更看重行动是否一致。有人正在猜你的意思时，不妨直接说出自己准备好的那一部分。简短说明你还想确认什么，就能让队友知道什么时候可以一起推进。", "practice": "挑一项习惯独自完成的工作，提前写一句你希望队友怎样配合。把完成以后该在哪里交接也讲清楚。做完后看看，保留判断空间和共享进度能否同时做到。", "quote": "我认同这一步。后面那一步，给我点时间确认。"}, {"name": "桃寺神门", "work": "桃太郎机关", "tag": "先听当事人，再决定站哪边", "shape": [33, 40, 32, 22, 43, 46], "style": "规则和眼前的人出现冲突时，你往往还想多问一句发生了什么。你重视答应过的原则，也愿意根据亲眼看到的事修正判断。别人来征求你的意见，多半知道你会把问题听完整。", "relation": "你重视来往中的诚意，也希望对方能听懂你坚持的原因。气氛开始紧张时，用一个具体行为来讲自己的疑问。彼此有共同的事实后，更容易谈到该怎么继续。", "practice": "下次两个人讲的经过互相矛盾，分别问一句「你亲眼看到什么？」把双方都能确认的细节写在一起，然后说出还缺哪条信息。先核对这一条再给意见。", "quote": "你说完，我再决定这件事怎么看。"}, {"name": "花魁坂京夜", "work": "鬼机关", "tag": "先让人喘口气，再接住正事", "shape": [25, 34, 20, 37, 47, 31], "style": "你会先留意谁状态不对，也很擅长用一句平常的话让人缓下来。别人放松一点以后，你才把真正重要的问题拿出来说。你喜欢团队可以把困难讲清楚，也能互相帮忙。", "relation": "你愿意用轻松的方式让人开口。对方已经准备认真讲时，给足几分钟安静空间，再问希望你听还是希望你处理。你的体贴会落在对方需要的地方。", "practice": "发现伙伴今天一直没跟上时，递给他一个容易回答的选择，例如「先休息五分钟，还是我陪你看一遍？」听完答复后，也给自己留一点可随时调整的时间。", "quote": "先坐会儿。等你想开口，我们再往下说。"}, {"name": "淀川真澄", "work": "鬼机关", "tag": "先看环境，再把存在感收起来", "shape": [20, 49, 40, 41, 23, 35], "style": "你善于在场面还很吵的时候把重要的信息挑出来。别人忙着解释，你会先记住哪里还有空档，找机会验证自己的判断。你愿意低调推进，结果需要时也能及时交给同伴。", "relation": "你喜欢清楚的约定，也愿意保留临场改变的空间。队友偶尔看不到你做了多少，交接时写一句你确认过什么，再说哪部分可能变化。彼此会少做许多重复工作。", "practice": "下次去一个不熟的场地，在开始前花两分钟确认入口、备用位置和能联系到的人。把其中一条可靠信息分享出去，然后看看自己漏看了哪个细节。", "quote": "位置先记下来。真正要用的时候，别再多走一趟。"}, {"name": "矢颪碇", "work": "罗刹学园", "tag": "先试到底线在哪", "shape": [44, 27, 35, 29, 24, 36], "style": "你对迟迟没有进展的事反应很快，容易自己先拿一个办法去试。你很享受通过实做看到变化，也愿意承担直接提出问题的不自在。结果一出来，你通常马上就知道下一步想改什么。", "relation": "同伴能感受到你的认真，有时也会被快节奏吓到。开口前先说眼下最想推进哪件事，让他们有机会提顾虑。把催促变成一个具体请求，大家更容易和你一起动。", "practice": "下次觉得讨论太久，就提议做一个十分钟的小试验。事先说清楚试到哪里就停，再和大家回看出现的问题。试验完成后给彼此一分钟用来提出调整。", "quote": "先试一轮。试完哪里卡，我们再谈哪里。"}, {"name": "游摺部从儿", "work": "罗刹学园", "tag": "人群越热闹，越会注意细节", "shape": [22, 43, 23, 42, 35, 28], "style": "你会留意谁对哪个话题有反应，也能从零散的信息里找到一条很实用的线索。你常在谈话开始后才显出优势，尤其是别人没注意到的变化，你往往已经心里有数。", "relation": "和同伴聊天时，你容易靠观察找出能接的话。提到别人私下说过的事，先问一句是否方便分享。这样你依然能让话题更顺，也会让对方觉得和你说话是安全的。", "practice": "下次需要整理小队意见，用两列记下「原话」和「自己的判断」。最后复述一句给对方确认，再把大家同意的部分同步出去。这个小动作能减少许多误会。", "quote": "我刚才记住了一个细节。要不要一起去确认？"}, {"name": "手术岾六郎", "work": "罗刹学园", "tag": "可以紧张，也可以把事做到", "shape": [19, 39, 29, 23, 38, 47], "style": "你开始前会多想几个可能卡住的地方，也常给自己留一点重新安排的时间。有了明确的第一步，你会一点一点把事推到完成。真正有人需要你时，你常比自己想象中更靠得住。", "relation": "你喜欢能直接说出卡点的同伴，有时也会先担心自己拖了进度。早点说出你掌握的那一部分，队友就知道怎样帮你。对自己留一点修改空间，行动会越来越自然。", "practice": "挑一件让你有点紧张的小任务，把第一步定成十分钟内能完成的动作。告诉一位同伴你会在哪一步同步进度。完成第一步以后，再决定要不要给自己加下一项。", "quote": "有点紧张。我可以先把眼前这一小步做完。"}, {"name": "并木度馨", "work": "鬼机关", "tag": "看清复杂情况后，默默补位", "shape": [23, 47, 30, 25, 40, 42], "style": "你看见局面复杂时，会先把同伴缺的人手和信息排个顺序。需要你出声时，你更愿意用一句具体的话把安排交代清楚。你喜欢自己做的部分能让全队立刻省一点力。", "relation": "你很乐于补位，容易连同原本不该自己接的任务也一并接过来。答应之前讲清楚能帮到什么时候，也留出手头已经约好的事。队友会更容易估算你的支持范围。", "practice": "在下次小组任务里，用两分钟列出「必须补的缺口」和「可以让大家决定的事」。先接最急的那一个，再把剩下的选择交回小队。忙完后问问谁也需要交接。", "quote": "我先把空下来的这段接起来，你们继续。"}, {"name": "桃岩深夜", "work": "桃太郎机关", "tag": "擅长看见计划的下一段", "shape": [31, 47, 37, 37, 22, 28], "style": "你经常提前想好，眼前这一步会让之后的人做什么。你能同时抓住不同人的目标，发现大家其实卡在同一个条件上。你也擅长把消息发给真正需要它的人。", "relation": "你很快看出别人最想知道什么，也会把谈话拉回能作决定的部分。给同伴说明你为什么建议改安排，并允许对方留出疑问。计划经过共同确认后才更容易执行。", "practice": "给下一项多人任务写出两个可能发生的变化和一个相应的处理办法。把这三行提前发给同伴，让他们补一个你没想到的条件。这样备选方案会更接近实际。", "quote": "先看今天的决定，会把明天带到哪里。"}, {"name": "桃角樱介", "work": "桃太郎机关", "tag": "遇到有水平的人，就想再认真一点", "shape": [41, 31, 38, 33, 26, 47], "style": "做着做着发现有人比你走得远，你往往会更想认真练一次。你对进步的迹象很敏感，喜欢用真正做成的事回应期待。你在有清楚反馈的环境里尤其容易拿出状态。", "relation": "你愿意跟有主见的人一起做难事，也希望彼此把标准讲明白。别人现在只想跟上节奏时，可以问他想试到哪里，再讨论你想多做的那一段。大家各有想完成的事，就能更自在地配合。", "practice": "选一个想提升的技能，记录今天最稳定的一次表现。找同伴各提一个下次的目标，一周后再对照。每个人用自己的起点衡量进步，会更愿意一直做下去。", "quote": "下次再来比一下。我想看你新练出来的那一步。"}], "questions": [{"title": "入学集合前，队友忽然说他找不到集合点了。你会？", "choices": [{"label": "直接过去接他，路上把新定位发给大家。", "w": [3, 0, 0, 0, 1, 0]}, {"label": "核对地图和门牌，给他一个能马上确认的路标。", "w": [0, 3, 0, 0, 0, 1]}, {"label": "先问他现在急不急，边说话边一起找路。", "w": [0, 0, 0, 1, 3, 0]}, {"label": "把路线标清楚发过去，给他留几分钟自己确认。", "w": [0, 1, 3, 0, 0, 0]}]}, {"title": "教官临时撤掉了原来的训练方案。你会？", "choices": [{"label": "问清理由，再决定要不要接受新安排。", "w": [0, 2, 2, 0, 0, 0]}, {"label": "捡起还能用的部分，马上做一个小规模尝试。", "w": [2, 0, 0, 2, 0, 0]}, {"label": "把新目标拆成三步，先确认每一步由谁负责。", "w": [0, 2, 0, 0, 0, 2]}, {"label": "发现有人不知所措，先解释变动再重新分工。", "w": [0, 0, 0, 0, 3, 1]}]}, {"title": "你们小组收到一条来源不明的提醒。你先关注什么？", "choices": [{"label": "谁在哪个位置看到了什么，先核实原话。", "w": [0, 3, 0, 1, 0, 0]}, {"label": "眼下有没有人需要先帮忙。", "w": [2, 0, 0, 0, 2, 0]}, {"label": "我能否独立确认其中最关键的那一点。", "w": [0, 1, 3, 0, 0, 0]}, {"label": "调整安排会不会影响已经答应的事。", "w": [0, 1, 0, 0, 0, 3]}]}, {"title": "有人直说不信任你提出的路线。你会？", "choices": [{"label": "邀请他各自解释一条证据，然后再决定。", "w": [0, 2, 2, 0, 0, 0]}, {"label": "先试一小段，试完再一起看结果。", "w": [2, 0, 0, 2, 0, 0]}, {"label": "问他在担心谁被落下，给这个担心留个位置。", "w": [0, 1, 0, 0, 3, 0]}, {"label": "说清楚自己能接受改到哪里，并约好确认时间。", "w": [0, 0, 2, 0, 0, 2]}]}, {"title": "练习只剩十分钟，组里还没有人分工。你先做什么？", "choices": [{"label": "开口定一个现在就能开始的动作。", "w": [3, 0, 0, 0, 0, 1]}, {"label": "看清哪一块最影响整体，先把它拆出来。", "w": [0, 3, 0, 0, 0, 1]}, {"label": "问队友最擅长哪一部分，按他们的答案分。", "w": [1, 0, 0, 0, 3, 0]}, {"label": "挑自己能独立完成的一段，同时同步进度。", "w": [0, 0, 3, 0, 0, 1]}]}, {"title": "队友练习失误，看起来越讲越紧张。你会？", "choices": [{"label": "陪他缓一下，再问想听建议还是想再试一次。", "w": [0, 1, 0, 0, 3, 0]}, {"label": "和他先练个简化版本，把压力降下来。", "w": [2, 0, 0, 2, 0, 0]}, {"label": "把刚才出错的动作单独记录，之后再回看。", "w": [0, 2, 0, 0, 0, 2]}, {"label": "让他自己挑想怎么练，我会按他的安排配合。", "w": [0, 0, 2, 0, 2, 0]}]}, {"title": "小队有一小时可以自行选训练内容。你会？", "choices": [{"label": "挑一项没人做过的，想看能学到什么。", "w": [1, 0, 0, 3, 0, 0]}, {"label": "把最影响进度的一项练到约定的标准。", "w": [0, 1, 0, 0, 0, 3]}, {"label": "问每个人最希望今天补哪一步。", "w": [0, 0, 0, 0, 3, 1]}, {"label": "留出一段独立练习，再和别人交换发现。", "w": [0, 0, 3, 1, 0, 0]}]}, {"title": "你收到一份有用的信息，但传话的人前后说法不同。你会？", "choices": [{"label": "找能核实的记录，对齐具体时间。", "w": [0, 3, 1, 0, 0, 0]}, {"label": "先照顾最容易受影响的人，之后继续查。", "w": [2, 0, 0, 0, 2, 0]}, {"label": "用一个小行动验证风险最低的那部分。", "w": [0, 1, 0, 3, 0, 0]}, {"label": "暂时只采用自己已经确认的内容。", "w": [0, 0, 3, 0, 0, 1]}]}, {"title": "你答应的事情来不及全部做完。你会？", "choices": [{"label": "立刻找人帮忙，一人负责一个环节。", "w": [2, 0, 0, 0, 2, 0]}, {"label": "先做完影响别人的部分，再把剩下的交接清楚。", "w": [0, 1, 0, 0, 0, 3]}, {"label": "换一个够用的交付形式，先让团队用得上。", "w": [0, 0, 0, 2, 0, 2]}, {"label": "说明自己的时间上限，让大家重新选人。", "w": [0, 0, 3, 0, 1, 0]}]}, {"title": "你和另一个小队同时需要同一件训练用品。你会？", "choices": [{"label": "并排算一下两个组的时间，定一个轮换方案。", "w": [0, 2, 0, 0, 0, 2]}, {"label": "问对面哪一段最急，再看能不能交错使用。", "w": [0, 1, 0, 0, 3, 0]}, {"label": "找代用品，先让自己这边开始练。", "w": [1, 0, 0, 3, 0, 0]}, {"label": "说清楚自己必须保留的时段，再请对方提出范围。", "w": [0, 0, 3, 0, 0, 1]}]}, {"title": "有人称赞你今天表现好，你真正最在意的是？", "choices": [{"label": "第一步是我主动提出来的，而且大家接住了。", "w": [3, 0, 0, 0, 1, 0]}, {"label": "关键细节最后跟我预想的一样。", "w": [0, 3, 1, 0, 0, 0]}, {"label": "我答应过的那一段，今天终于做到标准。", "w": [0, 1, 0, 0, 0, 3]}, {"label": "有人以前不太敢参与，今天也做了一部分。", "w": [0, 0, 0, 1, 3, 0]}]}, {"title": "集训地点很陌生，临时要找一个安静的讨论区。你会？", "choices": [{"label": "先试附近没去过的小路，看能不能遇到新位置。", "w": [1, 0, 0, 3, 0, 0]}, {"label": "找场地分布图，把可用区域按距离列好。", "w": [0, 3, 0, 0, 0, 1]}, {"label": "问同行的人更需要遮雨还是安静，再去找。", "w": [0, 2, 0, 0, 2, 0]}, {"label": "按自己的观察挑一个地方，到那以后给大家发定位。", "w": [2, 0, 2, 0, 0, 0]}]}, {"title": "你发现一项旧规则让新来的同伴特别难跟上。你会？", "choices": [{"label": "在下次开始前提出来，请大家一起讨论。", "w": [2, 0, 0, 0, 2, 0]}, {"label": "记录几个真实例子，带着事实去谈。", "w": [0, 3, 0, 0, 0, 1]}, {"label": "先试一轮改良办法，让大家看实际差别。", "w": [1, 0, 0, 3, 0, 0]}, {"label": "找对方单独聊，看他愿不愿意说哪里不舒服。", "w": [0, 0, 1, 0, 3, 0]}]}, {"title": "复盘时有人建议把错误算在一个没到场的人身上。你会？", "choices": [{"label": "马上指出他还没机会把经过说完。", "w": [3, 0, 0, 0, 1, 0]}, {"label": "逐项核对记录，把能确认的经过列出。", "w": [0, 3, 0, 0, 0, 1]}, {"label": "说明自己不会签字同意这个结论，等消息齐了再谈。", "w": [0, 0, 3, 0, 0, 1]}, {"label": "先整理每个人能补救什么，约好一起更新说法。", "w": [0, 0, 0, 0, 2, 2]}]}, {"title": "训练结束，你最想记住哪个瞬间？", "choices": [{"label": "一团乱的时候，大家跟着我的一句话迈出了第一步。", "w": [3, 0, 0, 1, 0, 0]}, {"label": "之前没被看见的同伴，终于被认真听完了。", "w": [0, 0, 1, 0, 3, 0]}, {"label": "一个小线索最后把整件事解释通了。", "w": [0, 2, 0, 2, 0, 0]}, {"label": "一件我曾经不敢保证的事，这次真的做完了。", "w": [0, 0, 1, 0, 0, 3]}]}], "axes": ["主动行动", "观察判断", "独立立场", "临场应变", "照应同伴", "兑现承诺"], "advice": ["在小队卡住时，提出一件大家现在能做的事。", "记下一条观察到的线索，再找办法核实。", "把自己目前的判断和仍有疑问的部分说清楚。", "和同伴约定一个低成本的备选做法。", "主动向还没开口的人问一句，再听完他的想法。", "给答应过的任务留出可确认的交付时间。"], "bounds": [[0, 33], [0, 36], [0, 35], [0, 28], [0, 40], [0, 30]], "demo": {"picks": [0, 2, 1, 1, 0, 0, 2, 1, 0, 3, 0, 2, 3, 1, 3], "scores": [52, 22, 14, 7, 48, 30], "rank": [0, 3]}};
+const portraits=["./tougen-anki-face-01.jpg", "./tougen-anki-face-02.jpg", "./tougen-anki-face-03.jpg", "./tougen-anki-face-04.jpg", "./tougen-anki-face-05.jpg", "./tougen-anki-face-06.jpg", "./tougen-anki-face-07.jpg", "./tougen-anki-face-08.jpg", "./tougen-anki-face-09.jpg", "./tougen-anki-face-10.jpg", "./tougen-anki-face-11.jpg", "./tougen-anki-face-12.jpg"];
+const {roles,questions,axes,bounds,advice}=data;
+const el=id=>document.getElementById(id);
+function node(tag,text='',cls=''){
+  const n=document.createElement(tag); n.className=cls; n.textContent=text; return n;
+}
+function line(label,body){
+  const p=node('p'); p.append(node('strong',label+'　'),document.createTextNode(body)); return p;
+}
+function richCard(title,body){
+  const box=node('article','','box'); box.append(node('h3',title));
+  const split=body.indexOf('。')+1,p=node('p');
+  p.append(node('strong',body.slice(0,split)),document.createTextNode(body.slice(split)));
+  box.append(p); return box;
+}
+let answers=[],pos=0,order=[];
+function view(which,focus){
+  for(const id of ['intro','quiz','result']) el(id).hidden=id!==which;
+  window.scrollTo(0,0); el(focus)?.focus({preventScroll:true});
+}
+function shuffled(items){
+  const copy=items.slice();
+  for(let i=copy.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[copy[i],copy[j]]=[copy[j],copy[i]];}
+  return copy;
+}
+function start(){
+  answers=Array(questions.length).fill(null); pos=0;
+  order=questions.map(q=>shuffled(q.choices.map((_,i)=>i))); showQuestion();
+}
+function showQuestion(){
+  const q=questions[pos];
+  el('steps').textContent='第 '+(pos+1)+' / '+questions.length+' 题';
+  el('answered').textContent='已答 '+answers.filter(Number.isInteger).length+' 题';
+  el('progress').value=pos+1; el('question').textContent=q.title;
+  el('choices').replaceChildren(...order[pos].map((ix,i)=>{
+    const b=node('button','','choice'); b.append(node('span','ABCD'[i],'letter'),node('span',q.choices[ix].label));
+    b.setAttribute('aria-pressed',String(ix===answers[pos]));
+    b.onclick=()=>{answers[pos]=ix; Array.from(el('choices').children).forEach((n,j)=>n.setAttribute('aria-pressed',String(i===j))); el('answered').textContent='已答 '+answers.filter(Number.isInteger).length+' 题'; el('next').disabled=false;};
+    return b;
+  }));
+  el('back').disabled=pos===0; el('next').disabled=answers[pos]===null;
+  el('next').textContent=pos===questions.length-1?'查看结果':'下一题'; view('quiz','question');
+}
+function analyze(picks){
+  const scores=bounds.map(([low,span],d)=>Math.round(100*(questions.reduce((sum,q,i)=>sum+q.choices[picks[i]].w[d],0)-low)/span));
+  const ranked=roles.map((r,i)=>({i,distance:scores.reduce((s,x,a)=>s+(x-r.shape[a])**2,0)})).sort((a,b)=>a.distance-b.distance);
+  return {scores,rank:ranked.map(r=>r.i)};
+}
+function avatar(i){
+  const image=node('img','','avatar'); image.loading="lazy";image.src=portraits[i]; image.alt=roles[i].name+'头像'; return image;
+}
+function person(i,first){
+  const r=roles[i], detail=node('div'), title=node(first?'h2':'h3',r.name);
+  if(first){title.id='best'; title.tabIndex=-1;}
+  detail.append(node('p',first?'第一匹配':'第二匹配','kicker'),title,node('p',r.work+' · '+r.tag)); return [avatar(i),detail];
+}
+function radar(scores){
+  const c=el('radar').getContext('2d'),x=400,y=305;
+  const at=(i,r)=>[x+Math.sin(i*Math.PI/3)*r,y-Math.cos(i*Math.PI/3)*r];
+  function path(pts){c.beginPath();c.moveTo(...pts[0]);pts.slice(1).forEach(p=>c.lineTo(...p)); c.closePath();}
+  c.clearRect(0,0,800,610);c.strokeStyle='#97a8b9';c.lineWidth=2;
+  for(const r of [50,100,150,200]){path(axes.map((_,i)=>at(i,r)));c.stroke();}
+  axes.forEach((n,i)=>{c.beginPath();c.moveTo(x,y);c.lineTo(...at(i,200));c.stroke();c.font='bold 26px system-ui';c.fillStyle='#153640';c.textBaseline='middle';c.textAlign='center';c.fillText(n,...at(i,258));});
+  const points=scores.map((n,i)=>at(i,n*2));path(points);c.fillStyle='#d98b8599';c.fill();c.strokeStyle='#9f4034';c.lineWidth=5;c.stroke();
+  points.forEach(p=>{c.beginPath();c.arc(...p,7,0,Math.PI*2);c.fillStyle='#ac5960';c.fill();});
+}
+function showResult(){
+  const {scores,rank:[first,second]}=analyze(answers),r=roles[first],s=roles[second];
+  el('primary').replaceChildren(...person(first,true)); el('secondary').replaceChildren(...person(second,false));
+  const lead=scores.indexOf(Math.max(...scores));
+  const close=axes.map((_,i)=>i).sort((a,b)=>Math.abs(scores[a]-r.shape[a])-Math.abs(scores[b]-r.shape[b]));
+  const compare=close.reduce((a,b)=>Math.abs(s.shape[b]-r.shape[b])>Math.abs(s.shape[a]-r.shape[a])?b:a);
+  const closest=Math.abs(scores[compare]-r.shape[compare])<=Math.abs(scores[compare]-s.shape[compare])?r.name:s.name;
+  const samples=questions.map((q,i)=>({title:q.title,...q.choices[answers[i]]})).sort((a,b)=>b.w[lead]-a.w[lead]);
+  el('reason').replaceChildren(
+    line('匹配线索','你在「'+axes[close[0]]+'」和「'+axes[close[1]]+'」上的作答倾向和'+r.name+'的做事方式相近。'),
+    line('你选过','「'+samples[0].label+'」'),
+    line('第二匹配线索 · '+s.name,'两位角色在部分偏好上重合。差异较大的是「'+axes[compare]+'」。你在这一项上是 '+scores[compare]+' 分，'+closest+'更接近你这项的作答倾向。'),
+    line('个人寄语 · 原创',r.quote));
+  el('scores').replaceChildren(...axes.map((n,i)=>{const score=node('div',n,'score');score.append(node('strong',scores[i]+' / 100'));return score;}));
+  const sections=[
+    ['你为什么像这位角色',r.style],
+    ['这道题透露了什么','你在「'+samples[0].title+'」中选了「'+samples[0].label+'」。这和你在「'+axes[lead]+'」这一维的作答倾向相呼应。'],
+    ['你和同伴相处的方式',r.relation],
+    ['另一道题里的选择','你还选过「'+samples[1].label+'」。有时，你在小团体里自然会接过某种分工。回想一次相似的活动，看看这道题里的选择是否和你平时处理变动的方式一样。'],
+    ['可以试试',advice[lead]],
+    ['给你的小练习',r.practice]
+  ];
+  el('cards').replaceChildren(...sections.map(v=>richCard(...v)));
+  el('details').replaceChildren(...axes.map((n,i)=>{const d=node('details');d.append(node('summary',n+' · '+scores[i]+' / 100'),line('日常试一试',advice[i]));d.open=i===lead;return d;}));
+  el('export-status').textContent='';view('result','best');radar(scores);
+}
+function loadImage(url){
+  return new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=reject;image.src=url;});
+}
+async function saveResult(){
+  const {scores,rank:[first,second]}=analyze(answers);
+  try{
+    const c=document.createElement('canvas');c.width=900;c.height=1200;const g=c.getContext('2d');
+    g.fillStyle='#153640';g.fillRect(0,0,900,1200);
+    g.strokeStyle='#d9ad75';g.lineWidth=3;g.strokeRect(30,30,840,1140);
+    const write=(t,x,y,z,color='#fff0d5')=>{g.font='bold '+z+'px system-ui';g.fillStyle=color;g.fillText(t,x,y,780);};
+    write('桃源暗鬼 · 我的角色匹配',65,105,43);
+    try {
+      const picture=await loadImage(portraits[first]);g.drawImage(picture,70,153,226,226);
+    } catch {
+      g.fillStyle='#294a54';g.fillRect(70,153,226,226);
+      write(roles[first].name,89,278,33);
+    }
+    write('第一匹配',335,199,28,'#e4bd78');write(roles[first].name,335,277,63);write('第二匹配 · '+roles[second].name,335,353,31);
+    write(roles[first].tag,70,442,37,'#e4bd78');g.fillStyle='#fff0d5';g.fillRect(70,480,760,550);g.drawImage(el('radar'),92,480,716,546);
+    scores.forEach((s,i)=>write(axes[i]+' '+s,76+(i%3)*267,1081+Math.floor(i/3)*50,27));
+    const blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'));
+    if(!blob)throw new Error('图片编码失败');
+    const a=node('a');
+    a.href=URL.createObjectURL(blob);
+    a.download='桃源暗鬼-'+roles[first].name+'.png';
+    document.body.append(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+    el('export-status').textContent='结果卡已生成，请查看浏览器下载。';
+  }catch{el('export-status').textContent='结果卡生成失败，请重试。';}
+}
+el('start').onclick=el('restart').onclick=start;
+el('back').onclick=()=>{if(pos>0){pos--;showQuestion();}};
+el('next').onclick=()=>{if(answers[pos]===null)return;if(pos<questions.length-1){pos++;showQuestion();}else if(answers.every(Number.isInteger)){showResult();}};
+el('review').onclick=()=>{pos=questions.length-1;showQuestion();};
+el('save').onclick=saveResult;
+</script>
+</html>

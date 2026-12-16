@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>桃源暗鬼角色测试 · 一键存图相册</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6eee2;color:#21363a;font:1rem/1.55 system-ui,sans-serif}header{padding:2.2rem max(1rem,calc((100vw - 58rem)/2));background:#153640;color:#fff9e9}h1{margin:0;font-size:clamp(1.7rem,5vw,3rem)}p{margin:.45rem 0}.links{display:flex;flex-wrap:wrap;align-items:center;gap:.8rem;margin-top:1rem}button,a.save{font:inherit;font-weight:bold;min-height:44px;padding:.6rem 1rem;border-radius:.6rem;border:0;background:#ffbdab;color:#21363a;cursor:pointer}button:disabled{opacity:.5;cursor:wait}a.test{color:#fff9e9}.grid{max-width:60rem;margin:auto;padding:1rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:1rem}figure{margin:0;border:1px solid #c5a5b9;border-radius:.75rem;overflow:hidden;background:#fffdf5}img{display:block;width:100%;aspect-ratio:3/4;object-fit:contain}figcaption{display:flex;align-items:center;justify-content:space-between;gap:.4rem;padding:.6rem .8rem}a.save{text-decoration:none;padding:.45rem .6rem;background:#e3ede3}
+</style>
+<header>
+<h1>桃源暗鬼角色测试 · 一键存图相册</h1>
+<p>9 张 3:4 高清图，已按笔记发布顺序排好。</p>
+<div class="links"><button id="save" disabled>一键存 9 张</button><a class="test" href="tougen-anki-quiz.html">打开角色测试</a></div>
+<p id="status" role="status">正在准备图片…</p>
+</header>
+<main class="grid" id="gallery"></main>
+<script>
+const cards=[
+ ['01-cover','封面'],['02-characters','人物介绍 · 上'],['03-characters','人物介绍 · 下'],
+ ['04-question','题目预览 1'],['05-question','题目预览 2'],['06-question','题目预览 3'],
+ ['07-result','结果预览 · 匹配'],['08-result','结果预览 · 雷达图'],['09-result','结果预览 · 解析']
+];
+const button=document.getElementById('save'),status=document.getElementById('status');
+const gallery=document.getElementById('gallery');
+for(const [id,label] of cards){
+  const fig=document.createElement('figure'),image=document.createElement('img'),caption=document.createElement('figcaption'),download=document.createElement('a');
+  image.loading="lazy";image.src='tougen-anki-'+id+'.jpg';image.alt=label;image.width=1080;image.height=1440;
+  download.href=image.src;download.download='桃源暗鬼角色测试-'+label+'.jpg';download.className='save';download.textContent='保存';
+  caption.append(label,download);fig.append(image,caption);gallery.append(fig);
+}
+function crc32(bytes){
+  let crc=0xffffffff;
+  for(const byte of bytes){
+    crc^=byte;
+    for(let i=0;i<8;i++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);
+  }
+  return (crc^0xffffffff)>>>0;
+}
+function zipHeader(size){
+  const array=new Uint8Array(size),view=new DataView(array.buffer);
+  return {array,word:(at,value)=>view.setUint16(at,value,true),long:(at,value)=>view.setUint32(at,value,true)};
+}
+async function downloadZip(files){
+  const parts=[],directory=[];
+  let offset=0,dirSize=0;
+  for(const file of files){
+    const name=new TextEncoder().encode(file.name),bytes=new Uint8Array(await file.arrayBuffer());
+    const crc=crc32(bytes),local=zipHeader(30),entry=zipHeader(46);
+    local.long(0,0x04034b50);local.word(4,20);local.word(6,0x800);local.word(12,0x21);
+    local.long(14,crc);local.long(18,bytes.length);local.long(22,bytes.length);local.word(26,name.length);
+    entry.long(0,0x02014b50);entry.word(4,20);entry.word(6,20);entry.word(8,0x800);entry.word(14,0x21);
+    entry.long(16,crc);entry.long(20,bytes.length);entry.long(24,bytes.length);entry.word(28,name.length);entry.long(42,offset);
+    offset+=local.array.length+name.length+bytes.length;dirSize+=entry.array.length+name.length;
+    parts.push(local.array,name,bytes);directory.push(entry.array,name);
+  }
+  const end=zipHeader(22);
+  end.long(0,0x06054b50);end.word(8,files.length);end.word(10,files.length);end.long(12,dirSize);end.long(16,offset);
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([...parts,...directory,end.array],{type:'application/zip'}));
+  a.download='桃源暗鬼角色测试-9张配图.zip';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+}
+Promise.all(cards.map(async ([id,label])=>{
+  const response=await fetch('tougen-anki-'+id+'.jpg');if(!response.ok)throw new Error('图片未加载');
+  return new File([await response.blob()],'桃源暗鬼角色测试-'+label+'.jpg',{type:'image/jpeg'});
+})).then(files=>{
+  if(navigator.canShare?.({files})){
+    status.textContent='点按钮后，在手机分享菜单里选择「存储图像」。';
+    button.onclick=async()=>{
+      try{await navigator.share({files});}catch(error){if(error.name!=='AbortError')await downloadZip(files);}
+    };
+  }else{
+    status.textContent='当前浏览器会打包下载。也可以逐张保存。';
+    button.onclick=()=>downloadZip(files);
+  }
+  button.disabled=false;
+}).catch(()=>{status.textContent='图片加载未完成。请刷新重试，或使用已显示图片下方的保存按钮。';});
+</script>
+</html>
