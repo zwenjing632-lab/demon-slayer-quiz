@@ -1,0 +1,22 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>动漫男主角心动测试 2.0 相册</title><style>body{margin:25px auto;padding:0 18px;max-width:960px;background:#faf3ff;color:#242641;font:16px system-ui}button{background:#634787;color:white;padding:12px 18px;border:0;border-radius:10px;font:inherit}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;margin-top:24px}figure{margin:0}img{display:block;width:100%;height:auto;border-radius:8px}figcaption{padding:8px 0}</style><header><h1>动漫男主角心动测试 2.0 相册</h1><p>9 张 1080 × 1440 发帖图。</p><button id="save" disabled>正在准备 9 张图</button><p id="status" role="status">iPhone 请用 Safari，点按钮后在系统菜单选择「存储 9 张图像」。</p></header><main><figure><img loading="lazy" width="1080" height="1440" src="anime-male-love-v2-01.jpg" alt="花体封面"><figcaption>花体封面 <a download href="anime-male-love-v2-01.jpg">保存</a></figcaption></figure><figure><img loading="lazy" width="1080" height="1440" src="anime-male-love-v2-02.jpg" alt="人物介绍上"><figcaption>人物介绍上 <a download href="anime-male-love-v2-02.jpg">保存</a></figcaption></figure><figure><img loading="lazy" width="1080" height="1440" src="anime-male-love-v2-03.jpg" alt="人物介绍下"><figcaption>人物介绍下 <a download href="anime-male-love-v2-03.jpg">保存</a></figcaption></figure><figure><img loading="lazy" width="1080" height="1440" src="anime-male-love-v2-04.jpg" alt="题目一"><figcaption>题目一 <a download href="anime-male-love-v2-04.jpg">保存</a></figcaption></figure><figure><img loading="lazy" width="1080" height="1440" src="anime-male-love-v2-05.jpg" alt="题目二"><figcaption>题目二 <a download href="anime-male-love-v2-05.jpg">保存</a></figcaption></figure><figure><img loading="lazy" width="1080" height="1440" src="anime-male-love-v2-06.jpg" alt="题目三"><figcaption>题目三 <a download href="anime-male-love-v2-06.jpg">保存</a></figcaption></figure><figure><img loading="lazy" width="1080" height="1440" src="anime-male-love-v2-07.jpg" alt="日向翔阳 · 角色匹配"><figcaption>日向翔阳 · 角色匹配 <a download href="anime-male-love-v2-07.jpg">保存</a></figcaption></figure><figure><img loading="lazy" width="1080" height="1440" src="anime-male-love-v2-08.jpg" alt="日向翔阳 · 八维雷达"><figcaption>日向翔阳 · 八维雷达 <a download href="anime-male-love-v2-08.jpg">保存</a></figcaption></figure><figure><img loading="lazy" width="1080" height="1440" src="anime-male-love-v2-09.jpg" alt="日向翔阳 · 完整解析"><figcaption>日向翔阳 · 完整解析 <a download href="anime-male-love-v2-09.jpg">保存</a></figcaption></figure></main>
+<script>
+const button=document.querySelector('#save'), status=document.querySelector('#status');
+const links=[...document.querySelectorAll('figure a')];
+for(const link of links){link.removeAttribute('download');link.textContent='打开大图';}
+Promise.all(links.map(async(link,i)=>{
+ const response=await fetch(link.href);
+ if(!response.ok) throw Error('图片暂未就绪');
+ return new File([await response.blob()],'动漫男主心动2.0-'+(i+1)+'.jpg',{type:'image/jpeg'});
+})).then(files=>{
+ if(!navigator.canShare?.({files})){
+  button.textContent='请用支持批量分享的 Safari 打开';
+  status.textContent='当前浏览器无法把 9 张图同时交给系统相册。';
+  return;
+ }
+ button.disabled=false;button.textContent='一键存 9 张图片';
+ button.onclick=async()=>{
+  try{await navigator.share({files});status.textContent='已交给系统分享菜单处理。';}
+  catch(error){if(error.name!=='AbortError')status.textContent='系统分享未完成，请在 Safari 中重试。';}
+ };
+}).catch(()=>{button.textContent='图片加载失败';status.textContent='请刷新页面重新准备 9 张图。';});
+</script></html>
