@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#fbf6f7"><title>名侦探柯南 · 心动测试相册</title>
+<style>
+*{box-sizing:border-box}html{background:#fbf6f7;color:#493744;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}body{margin:0}main{max-width:1024px;margin:0 auto;padding:20px 12px 32px}header{padding:5px 4px 14px}h1{font-size:clamp(23px,5.5vw,32px);line-height:1.2;margin:0 0 9px;font-weight:700;letter-spacing:.04em}.sub{font-size:13px;color:#78636f;margin:0}.bar{position:sticky;top:0;z-index:5;background:#fbf6f7;padding:9px 4px 11px;border-bottom:1px solid #d8bfc9}.buttons{display:grid;grid-template-columns:1.1fr 1fr;gap:8px}button{appearance:none;border:0;border-radius:9px;min-height:48px;padding:10px 7px;font:inherit;font-size:14px;font-weight:650;cursor:pointer;background:#754857;color:#fffafb}button.secondary{background:#eadce3;color:#493744;outline:1px solid #d8bfc9;outline-offset:-1px}button:disabled{opacity:.58;cursor:default}.status{font-size:12px;color:#78636f;line-height:1.6;margin:8px 0 0;min-height:20px;overflow-wrap:anywhere}.progress{height:3px;border-radius:9px;background:#eadce3;overflow:hidden;margin-top:6px}.progress span{display:block;height:100%;background:#a06f61;width:0;transition:width .2s}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}.tile{margin:0;min-width:0;overflow:hidden;background:#fffafb;border-radius:7px}.tile a{display:block;color:inherit;text-decoration:none}.tile img{display:block;width:100%;height:auto;background:#eadce3}.label{padding:9px 7px;font-size:13px;display:flex;gap:6px;justify-content:space-between;align-items:center;line-height:1.3}.single{font-size:12px;color:#754857;min-height:28px;text-decoration:underline!important;padding:5px 0;white-space:nowrap}.note{margin:17px 4px 0;color:#78636f;font-size:12px;line-height:1.7}@media(min-width:720px){.grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}main{padding:28px 20px}.bar{padding:10px 4px 12px}.buttons{max-width:500px}}
+</style></head>
+<body><main>
+<header><h1>名侦探柯南 · 心动测试</h1><p class="sub">10 张高清宣传图 · 1080×1440 · 点击图片查看原图</p></header>
+<section class="bar" aria-label="批量保存"><div class="buttons"><button id="save" disabled>一键保存10张</button><button class="secondary" id="zip" disabled>下载全部原图 ZIP</button></div><p class="status" id="status" aria-live="polite">正在准备高清原图，请稍等…</p><div class="progress" role="progressbar" aria-label="准备原图" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0"><span id="progress"></span></div></section>
+<section class="grid" id="grid" aria-label="10张高清宣传图"></section>
+<p class="note">苹果建议使用 Safari；安卓建议使用 Chrome。支持时，点击“一键保存10张”会将全部图片交给系统分享菜单，选择保存图像或保存至文件。若没有批量保存选项，点击“下载全部原图 ZIP”，在手机文件管理器解压即可获得10张完整图片。</p>
+</main><noscript>请在浏览器中开启 JavaScript 以使用批量保存功能。</noscript>
+<script>
+'use strict';
+const items = [{"file":"conan-love-01-cover.jpg","name":"01_封面.jpg","label":"封面","w":1080,"h":1440,"size":609869},{"file":"conan-love-02-guide.jpg","name":"02_角色图鉴（上）.jpg","label":"角色图鉴（上）","w":1080,"h":1440,"size":442037},{"file":"conan-love-03-guide.jpg","name":"03_角色图鉴（下）.jpg","label":"角色图鉴（下）","w":1080,"h":1440,"size":392901},{"file":"conan-love-04-question.jpg","name":"04_真题预览 1.jpg","label":"真题预览 1","w":1080,"h":1440,"size":315786},{"file":"conan-love-05-question.jpg","name":"05_真题预览 2.jpg","label":"真题预览 2","w":1080,"h":1440,"size":303456},{"file":"conan-love-06-question.jpg","name":"06_真题预览 3.jpg","label":"真题预览 3","w":1080,"h":1440,"size":325945},{"file":"conan-love-07-result.jpg","name":"07_结果 1-双角色与依据.jpg","label":"结果 1 · 双角色与依据","w":1080,"h":1440,"size":269479},{"file":"conan-love-08-result.jpg","name":"08_结果 2-八维雷达.jpg","label":"结果 2 · 八维雷达","w":1080,"h":1440,"size":207210},{"file":"conan-love-09-result.jpg","name":"09_结果 3-完整分析.jpg","label":"结果 3 · 完整分析","w":1080,"h":1440,"size":302311},{"file":"conan-love-10-deliverables.jpg","name":"10_测完，你会拿到什么.jpg","label":"测完，你会拿到什么","w":1080,"h":1440,"size":249082}];
+const grid=document.querySelector('#grid'),save=document.querySelector('#save'),zip=document.querySelector('#zip'),status=document.querySelector('#status'),progress=document.querySelector('#progress'),progressRoot=document.querySelector('.progress');
+const records=new Array(items.length);let ready=0,preparing=false,zipBlob=null;
+for(const item of items){
+ const figure=document.createElement('figure');figure.className='tile';
+ const link=document.createElement('a');link.href=item.file;link.target='_blank';link.rel='noopener';
+ const img=document.createElement('img');img.src=item.file;img.alt=item.label;img.width=item.w;img.height=item.h;img.loading='lazy';img.decoding='async';link.append(img);
+ const caption=document.createElement('figcaption');caption.className='label';
+ const name=document.createElement('span');name.textContent=item.label;
+ const download=document.createElement('a');download.className='single';download.href=item.file;download.download=item.name;download.textContent='原图';
+ caption.append(name,download);figure.append(link,caption);grid.append(figure);
+}
+const crcTable=Uint32Array.from({length:256},(_,n)=>{let c=n;for(let k=0;k<8;k++)c=(c&1)?(0xedb88320^(c>>>1)):(c>>>1);return c>>>0});
+function crc32(bytes){let crc=0xffffffff;for(let i=0;i<bytes.length;i++)crc=crcTable[(crc^bytes[i])&255]^(crc>>>8);return (crc^0xffffffff)>>>0}
+function makeZip(){
+ const local=[],central=[];let offset=0,centralSize=0;const encoder=new TextEncoder();
+ for(const record of records){
+  const n=encoder.encode(record.name),length=record.buffer.byteLength,crc=record.crc;
+  const localBuf=new Uint8Array(30+n.length),lv=new DataView(localBuf.buffer);
+  lv.setUint32(0,0x04034b50,true);lv.setUint16(4,20,true);lv.setUint16(6,0x800,true);lv.setUint16(10,0,true);lv.setUint16(12,33,true);lv.setUint32(14,crc,true);lv.setUint32(18,length,true);lv.setUint32(22,length,true);lv.setUint16(26,n.length,true);localBuf.set(n,30);
+  local.push(localBuf,record.buffer);
+  const centralBuf=new Uint8Array(46+n.length),cv=new DataView(centralBuf.buffer);
+  cv.setUint32(0,0x02014b50,true);cv.setUint16(4,20,true);cv.setUint16(6,20,true);cv.setUint16(8,0x800,true);cv.setUint16(12,0,true);cv.setUint16(14,33,true);cv.setUint32(16,crc,true);cv.setUint32(20,length,true);cv.setUint32(24,length,true);cv.setUint16(28,n.length,true);cv.setUint32(42,offset,true);centralBuf.set(n,46);
+  central.push(centralBuf);centralSize+=centralBuf.length;offset+=localBuf.length+length;
+ }
+ const end=new Uint8Array(22),ev=new DataView(end.buffer);ev.setUint32(0,0x06054b50,true);ev.setUint16(8,records.length,true);ev.setUint16(10,records.length,true);ev.setUint32(12,centralSize,true);ev.setUint32(16,offset,true);
+ return new Blob([...local,...central,end],{type:'application/zip'});
+}
+function showReady(){status.textContent='10/10 张原图已就绪。点击保存；若系统无批量保存选项，下载 ZIP。';save.disabled=false;zip.disabled=false;save.textContent='一键保存10张';zip.textContent='下载全部原图 ZIP'}
+async function prepare(){
+ if(preparing)return;preparing=true;save.disabled=true;zip.disabled=true;
+ const queue=items.map((item,i)=>({item,i})).filter(({i})=>!records[i]);
+ let pos=0,failures=0;
+ async function worker(){while(pos<queue.length){const {item,i}=queue[pos++];try{const response=await fetch(item.file,{cache:'force-cache'});if(!response.ok)throw Error('HTTP '+response.status);const buffer=await response.arrayBuffer();if(buffer.byteLength!==item.size)throw Error('图片大小不符');const bytes=new Uint8Array(buffer);if(bytes[0]!==255||bytes[1]!==216)throw Error('图片格式不符');records[i]={name:item.name,buffer,crc:crc32(bytes),file:new File([buffer],item.name,{type:'image/jpeg'})};ready++;progress.style.width=(ready/items.length*100)+'%';progressRoot.setAttribute('aria-valuenow',String(ready));status.textContent='正在准备原图 '+ready+'/'+items.length+' 张…';}catch(e){failures++}}}
+ await Promise.all(Array.from({length:3},worker));
+ preparing=false;
+ if(ready===items.length){zipBlob=makeZip();showReady()}else{status.textContent='已准备 '+ready+'/10 张，'+failures+' 张加载失败，请点击重试（不会漏存图片）。';save.textContent='重试加载原图';save.disabled=false}
+}
+function downloadZip(){if(!zipBlob){prepare();return}const url=URL.createObjectURL(zipBlob);const a=document.createElement('a');a.href=url;a.download='名侦探柯南_心动测试10张宣传图.zip';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),120000);status.textContent='已请求下载含10张原图的ZIP。打开手机文件管理器，解压后即可查看全部图片。'}
+save.addEventListener('click',()=>{
+ if(ready!==items.length){prepare();return}
+ const files=records.map(r=>r.file);
+ if(typeof navigator.share==='function'&&typeof navigator.canShare==='function'&&navigator.canShare({files})){
+  // Immediately invoke native share from the user's click. No network calls here.
+  navigator.share({files}).then(()=>{status.textContent='系统分享操作已结束，请在相册或文件管理器中确认10张图片。'}).catch(err=>{if(err.name==='AbortError'){status.textContent='已关闭分享菜单，可重新点击保存或下载ZIP。';return}status.textContent='该设备无法一次分享全部图片，点击“下载全部原图 ZIP”即可获得10张。';});
+ }else{downloadZip()}
+});
+zip.addEventListener('click',downloadZip);
+prepare();
+</script></body></html>
