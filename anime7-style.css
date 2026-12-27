@@ -70,3 +70,5 @@ summary { cursor: pointer; font-weight: 750; padding: 5px 0; }
   .match { grid-template-columns: 74px 1fr; gap: 10px; }
   .album .gallery { gap: 12px 9px; }
 }
+/* These headings receive focus after a screen change to announce it to assistive technology. */
+#question:focus, #resultHeading:focus { outline: none; }
